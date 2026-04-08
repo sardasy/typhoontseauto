@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTAF — HIL Test Automation Framework</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f1117; color: #e2e8f0; min-height: 100vh; }
+    header { background: #1a1d2e; border-bottom: 1px solid #2d3048; padding: 1.2rem 2rem; display: flex; align-items: center; gap: 1rem; }
+    header h1 { font-size: 1.4rem; font-weight: 700; color: #7c84f7; }
+    header span { color: #64748b; font-size: 0.9rem; }
+    main { max-width: 900px; margin: 2rem auto; padding: 0 1.5rem; }
+    .card { background: #1a1d2e; border: 1px solid #2d3048; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .card h2 { font-size: 1rem; color: #94a3b8; margin-bottom: 1rem; letter-spacing: 0.05em; text-transform: uppercase; }
+    .drop-zone { border: 2px dashed #2d3048; border-radius: 8px; padding: 2.5rem; text-align: center; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+    .drop-zone:hover, .drop-zone.drag-over { border-color: #7c84f7; background: rgba(124,132,247,0.05); }
+    .drop-zone input[type=file] { display: none; }
+    .drop-zone p { color: #64748b; margin-top: 0.5rem; font-size: 0.9rem; }
+    .drop-zone .icon { font-size: 2.5rem; }
+    .btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.3rem; border-radius: 8px; border: none; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: opacity 0.2s; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: #7c84f7; color: #fff; }
+    .btn-success { background: #22c55e; color: #fff; }
+    .btn-primary:hover:not(:disabled) { opacity: 0.85; }
+    .btn-success:hover:not(:disabled) { opacity: 0.85; }
+    .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+    .tag { background: #2d3048; color: #94a3b8; border-radius: 6px; padding: 0.2rem 0.6rem; font-size: 0.8rem; font-family: monospace; }
+    .tag.topo { background: rgba(124,132,247,0.2); color: #a5b4fc; }
+    pre { background: #111827; border-radius: 8px; padding: 1rem; font-size: 0.78rem; overflow-x: auto; color: #a5b4fc; white-space: pre-wrap; word-break: break-word; }
+    .file-list { list-style: none; }
+    .file-list li { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0; border-bottom: 1px solid #1e2235; font-size: 0.85rem; color: #94a3b8; font-family: monospace; }
+    .file-list li::before { content: '✓'; color: #22c55e; }
+    .status { padding: 0.7rem 1rem; border-radius: 8px; font-size: 0.85rem; margin-top: 0.75rem; }
+    .status.ok { background: rgba(34,197,94,0.1); color: #22c55e; border: 1px solid rgba(34,197,94,0.2); }
+    .status.err { background: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
+    .status.info { background: rgba(124,132,247,0.1); color: #a5b4fc; border: 1px solid rgba(124,132,247,0.2); }
+    .status.warn { background: rgba(234,179,8,0.1); color: #facc15; border: 1px solid rgba(234,179,8,0.2); }
+    .badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.6rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600; }
+    .badge.pass { background: rgba(34,197,94,0.15); color: #22c55e; }
+    .badge.fail { background: rgba(239,68,68,0.15); color: #f87171; }
+    .badge.has-warn { background: rgba(234,179,8,0.15); color: #facc15; }
+    .validation-list { list-style: none; margin-top: 0.5rem; font-size: 0.82rem; font-family: monospace; }
+    .validation-list li { padding: 0.25rem 0; border-bottom: 1px solid #1e2235; }
+    .validation-list li.v-error { color: #f87171; }
+    .validation-list li.v-warn { color: #facc15; }
+    .row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+    .divider { height: 1px; background: #2d3048; margin: 1rem 0; }
+    #summary-section, #gen-section { display: none; }
+    label.field { display: block; margin-bottom: 0.3rem; color: #64748b; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>&#9889; HTAF</h1>
+  <span>HIL Test Automation Framework — Typhoon HIL pytest generator</span>
+</header>
+
+<main>
+  <!-- Upload -->
+  <div class="card">
+    <h2>1. Upload TSE Model</h2>
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <div class="icon">&#128196;</div>
+      <p id="dropText">Click or drag &amp; drop a <strong>.tse</strong> file here</p>
+      <input type="file" id="fileInput" accept=".tse">
+    </div>
+    <div style="margin-top:1rem;" class="row">
+      <button class="btn btn-primary" id="parseBtn" disabled onclick="doParse()">&#128269; Parse TSE</button>
+      <span id="parseStatus"></span>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="card" id="summary-section">
+    <h2>2. Parsed Summary</h2>
+    <div class="row" style="margin-bottom:0.75rem;">
+      <div>
+        <label class="field">Model</label>
+        <strong id="rModelName">—</strong>
+      </div>
+      <div style="margin-left:1.5rem;">
+        <label class="field">Topology</label>
+        <span class="tag topo" id="rTopology">—</span>
+      </div>
+      <div style="margin-left:1.5rem;">
+        <label class="field">Format</label>
+        <span class="tag" id="rFmt">—</span>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <label class="field">Analog signals</label>
+    <div class="tags" id="rAnalog"></div>
+    <label class="field" style="margin-top:0.75rem;">Digital signals</label>
+    <div class="tags" id="rDigital"></div>
+    <label class="field" style="margin-top:0.75rem;">Sources</label>
+    <div class="tags" id="rSources"></div>
+    <label class="field" style="margin-top:0.75rem;">SCADA inputs</label>
+    <div class="tags" id="rScada"></div>
+    <div class="divider"></div>
+    <details>
+      <summary style="cursor:pointer; color:#64748b; font-size:0.85rem;">Full parse summary</summary>
+      <pre id="rSummary" style="margin-top:0.75rem;"></pre>
+    </details>
+  </div>
+
+  <!-- RAG Knowledge Base -->
+  <div class="card">
+    <h2 style="display:flex; align-items:center; gap:0.5rem;">RAG Knowledge Base <span id="ragBadge" class="badge" style="font-size:0.7rem;"></span></h2>
+    <p style="color:#64748b; font-size:0.85rem; margin-bottom:0.75rem;">
+      IEEE 1547, Typhoon API, pytest patterns for standards-based test generation.
+    </p>
+    <div class="row">
+      <button class="btn btn-primary" id="ragInitBtn" onclick="doRagInit()">Initialize KB</button>
+      <span id="ragStatus"></span>
+    </div>
+    <div id="ragCollections" style="margin-top:0.5rem;"></div>
+  </div>
+
+  <!-- Generate -->
+  <div class="card" id="gen-section">
+    <h2>3. Generate Tests</h2>
+    <p style="color:#64748b; font-size:0.85rem; margin-bottom:1rem;">
+      Downloads a ZIP archive containing <code>constants.py</code>, <code>conftest.py</code>,
+      <code>pytest.ini</code>, and topology-specific test files.
+      <span id="ragNote" style="color:#a5b4fc;"></span>
+    </p>
+    <div class="row">
+      <button class="btn btn-success" id="genBtn" onclick="doGenerate()">&#8615; Download Test ZIP</button>
+      <span id="genStatus"></span>
+    </div>
+    <div id="genFileList" style="margin-top:1rem;"></div>
+    <div id="validationResult" style="display:none; margin-top:1rem;">
+      <div class="divider"></div>
+      <label class="field">Code Validation</label>
+      <div id="validationBadge" style="margin:0.5rem 0;"></div>
+      <div id="validationDetails"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+  let selectedFile = null;
+
+  const fileInput = document.getElementById('fileInput');
+  const dropZone  = document.getElementById('dropZone');
+  const parseBtn  = document.getElementById('parseBtn');
+  const dropText  = document.getElementById('dropText');
+
+  fileInput.addEventListener('change', e => setFile(e.target.files[0]));
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+  });
+
+  // ── RAG Knowledge Base ─────────────────────────────────────────────────
+  async function checkRagStatus() {
+    try {
+      const res = await fetch('/rag/status');
+      const data = await res.json();
+      const badge = document.getElementById('ragBadge');
+      const note = document.getElementById('ragNote');
+      if (data.initialized) {
+        const total = Object.values(data.collections).reduce((a,b) => a+b, 0);
+        badge.className = 'badge pass';
+        badge.textContent = `${total} docs`;
+        note.textContent = '(IEEE 1547 tests will be included)';
+        const html = Object.entries(data.collections)
+          .map(([k,v]) => `<span class="tag">${k}: ${v}</span>`).join(' ');
+        document.getElementById('ragCollections').innerHTML = html;
+      } else {
+        badge.className = 'badge has-warn';
+        badge.textContent = 'not initialized';
+        note.textContent = '';
+      }
+    } catch(_) {}
+  }
+  checkRagStatus();
+
+  async function doRagInit() {
+    const btn = document.getElementById('ragInitBtn');
+    btn.disabled = true;
+    setStatus('ragStatus', 'info', 'Initializing...');
+    try {
+      const res = await fetch('/rag/init', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Init failed');
+      setStatus('ragStatus', 'ok', 'Knowledge base initialized');
+      checkRagStatus();
+    } catch(err) {
+      setStatus('ragStatus', 'err', err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function setFile(f) {
+    if (!f || !f.name.endsWith('.tse')) { alert('Please select a .tse file.'); return; }
+    selectedFile = f;
+    dropText.innerHTML = `<strong>${f.name}</strong> (${(f.size/1024).toFixed(1)} KB)`;
+    parseBtn.disabled = false;
+  }
+
+  function setStatus(id, type, msg) {
+    const el = document.getElementById(id);
+    el.className = 'status ' + type;
+    el.textContent = msg;
+    el.style.display = 'inline-block';
+  }
+
+  async function doParse() {
+    if (!selectedFile) return;
+    parseBtn.disabled = true;
+    setStatus('parseStatus', 'info', 'Parsing...');
+
+    const fd = new FormData();
+    fd.append('file', selectedFile);
+
+    try {
+      const res = await fetch('/parse', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Parse failed');
+
+      // Populate summary
+      document.getElementById('rModelName').textContent = data.model_name;
+      document.getElementById('rTopology').textContent = data.topology;
+      document.getElementById('rFmt').textContent = data.fmt;
+      document.getElementById('rSummary').textContent = data.summary;
+
+      const fill = (id, items, extra='') => {
+        const el = document.getElementById(id);
+        el.innerHTML = items.length
+          ? items.map(s => `<span class="tag${extra}">${s}</span>`).join('')
+          : '<span style="color:#475569;font-size:0.8rem;">none</span>';
+      };
+
+      fill('rAnalog', data.analog_signals);
+      fill('rDigital', data.digital_signals);
+      fill('rSources', Object.entries(data.sources).map(([k,v]) => `${k}=${v}`));
+      fill('rScada', Object.entries(data.scada_inputs).map(([k,v]) => `${k}=${v}`));
+
+      document.getElementById('summary-section').style.display = 'block';
+      document.getElementById('gen-section').style.display = 'block';
+      setStatus('parseStatus', 'ok', 'Parse successful');
+    } catch (err) {
+      setStatus('parseStatus', 'err', err.message);
+    } finally {
+      parseBtn.disabled = false;
+    }
+  }
+
+  async function doGenerate() {
+    const genBtn = document.getElementById('genBtn');
+    genBtn.disabled = true;
+    setStatus('genStatus', 'info', 'Generating...');
+    document.getElementById('genFileList').innerHTML = '';
+
+    try {
+      const res = await fetch('/generate', { method: 'POST' });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || 'Generation failed');
+      }
+
+      const blob = await res.blob();
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      const cd   = res.headers.get('Content-Disposition') || '';
+      const name = cd.match(/filename="([^"]+)"/)?.[1] || 'tests.zip';
+      a.href = url; a.download = name; a.click();
+      URL.revokeObjectURL(url);
+
+      setStatus('genStatus', 'ok', `Downloaded: ${name}`);
+
+      // Fetch validation results
+      try {
+        const vRes = await fetch('/validate');
+        if (vRes.ok) {
+          const vData = await vRes.json();
+          showValidation(vData);
+        }
+      } catch (_) { /* validation display is best-effort */ }
+
+    } catch (err) {
+      setStatus('genStatus', 'err', err.message);
+    } finally {
+      genBtn.disabled = false;
+    }
+  }
+
+  function showValidation(v) {
+    const section = document.getElementById('validationResult');
+    const badge   = document.getElementById('validationBadge');
+    const details = document.getElementById('validationDetails');
+    section.style.display = 'block';
+
+    if (v.passed && v.warning_count === 0) {
+      badge.innerHTML = '<span class="badge pass">PASS — no issues</span>';
+      details.innerHTML = '';
+      return;
+    }
+
+    let cls = v.passed ? 'has-warn' : 'fail';
+    let label = v.passed
+      ? `PASS with ${v.warning_count} warning(s)`
+      : `${v.error_count} error(s), ${v.warning_count} warning(s)`;
+    badge.innerHTML = `<span class="badge ${cls}">${label}</span>`;
+
+    let html = '<ul class="validation-list">';
+    for (const e of v.errors)   html += `<li class="v-error">${esc(e)}</li>`;
+    for (const w of v.warnings) html += `<li class="v-warn">${esc(w)}</li>`;
+    html += '</ul>';
+    details.innerHTML = html;
+  }
+
+  function esc(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+</script>
+</body>
+</html>

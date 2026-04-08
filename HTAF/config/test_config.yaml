@@ -1,0 +1,62 @@
+# HTAF test configuration
+# Override defaults here without modifying generated test files.
+#
+# Structure:
+#   defaults: global defaults for all models
+#   models:   per-model overrides (matched by model_name from TSE)
+
+defaults:
+  capture:
+    rate_hz: 10000         # capture sample rate
+    duration_s: 1.5        # default capture duration
+    settle_time_s: 0.5     # wait before capture window
+
+  tolerances:
+    voltage_pct: 0.02      # 2% — used with around(x, tol_p=0.02)
+    current_pct: 0.05      # 5%
+    power_pct: 0.10        # 10%
+    strictness_tight: 0.75
+    strictness_relaxed: 0.60
+
+  output:
+    directory: tests/      # relative to HTAF/
+
+# ── Per-model overrides ──────────────────────────────────────────────────────
+# Keys under 'models' are matched against ParsedTSE.model_name.
+# Any value here overrides the corresponding default.
+#
+# Example:
+#   models:
+#     buck_demo:
+#       capture:
+#         rate_hz: 50000
+#         duration_s: 2.0
+#       tolerances:
+#         voltage_pct: 0.05
+#       params:
+#         vout_ref: 5.0
+#         vin_nominal: 10.0
+#       signals:
+#         vout: "Uout"
+#         iout: "iL"
+#
+#     my_dab_model:
+#       tolerances:
+#         current_pct: 0.10
+#       params:
+#         fsw: 100000
+#         turns_ratio: 1.2
+
+models:
+  buck_demo:
+    capture:
+      rate_hz: 50000
+      duration_s: 2.0
+    tolerances:
+      voltage_pct: 0.05
+    params:
+      vout_ref: 3.3
+      vin_nominal: 10.0
+    signals:
+      vout: "Uout"
+      iout: "iL"

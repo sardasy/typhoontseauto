@@ -1,0 +1,20 @@
+# HTAF runtime dependencies
+# Install: pip install -r requirements.txt
+
+# Web server
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9
+
+# Data / analysis
+numpy>=1.26.0
+pandas>=2.2.0
+
+# Configuration
+pyyaml>=6.0.1
+
+# RAG / Vector database
+chromadb>=0.5.0
+
+# Typhoon HIL (install separately from Typhoon HIL Control Center)
+# typhoon-hil-api  (bundled with Typhoon HIL installation)
